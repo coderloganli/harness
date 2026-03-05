@@ -1,6 +1,7 @@
 # 项目初始化指南
 
-> 本文件供 AI Agent 阅读并执行。用户复制 harness 模板到新项目后，Agent 读此文件完成全部初始化。
+> 本文件供 AI Agent（Claude / Codex / 其他）阅读并执行。
+> 用户复制 harness 模板到新项目后，Agent 读此文件完成全部初始化。
 
 ---
 
@@ -8,7 +9,7 @@
 
 依次询问，每次等用户回答后再问下一个：
 
-1. **项目名称**（英文，用于 CLAUDE.md 标题和各处引用）
+1. **项目名称**（英文，用于项目指令文件标题和各处引用）
 2. **一句话描述**（这个项目做什么）
 3. **技术栈**——给出选项让用户选：
    - Rust (Axum)
@@ -23,9 +24,14 @@
 
 ---
 
-## 阶段 2：生成 CLAUDE.md
+## 阶段 2：生成项目指令文件
 
-读取 `CLAUDE.md.template` 作为骨架，根据收集的信息填充以下内容：
+读取 `agent-instructions.md.template` 作为骨架，根据收集的信息填充内容，**同时生成两个文件**：
+
+- `CLAUDE.md` — Claude Code 读取
+- `AGENTS.md` — OpenAI Codex 读取
+
+两个文件内容完全相同。
 
 ### 2.1 替换项目名
 
@@ -75,15 +81,15 @@ Layer 4: Runtime     <- entry points (src/main.py)
 
 ### 2.3 填入编码约定指针
 
-替换 `<!-- TODO: 指向子目录 CLAUDE.md -->` 部分：
+替换 `<!-- TODO: 指向子目录 CLAUDE.md -->` 部分。子目录指令文件在 Claude 项目中叫 `CLAUDE.md`，在 Codex 项目中叫 `AGENTS.md`，两者都写上：
 
 | 技术栈 | 内容 |
 |--------|------|
-| Rust | `- Backend services -> services/CLAUDE.md` |
-| Next.js | `- Frontend app -> src/CLAUDE.md` |
-| Go | `- Go services -> internal/CLAUDE.md` |
-| Python | `- Python services -> src/CLAUDE.md` |
-| 其他 | `- Sub-directories -> <dir>/CLAUDE.md` |
+| Rust | `- Backend services -> services/CLAUDE.md (or AGENTS.md)` |
+| Next.js | `- Frontend app -> src/CLAUDE.md (or AGENTS.md)` |
+| Go | `- Go services -> internal/CLAUDE.md (or AGENTS.md)` |
+| Python | `- Python services -> src/CLAUDE.md (or AGENTS.md)` |
+| 其他 | `- Sub-directories -> <dir>/CLAUDE.md (or AGENTS.md)` |
 
 ### 2.4 填入核心不变量
 
@@ -91,7 +97,7 @@ Layer 4: Runtime     <- entry points (src/main.py)
 
 ### 2.5 移除所有 TODO 注释
 
-删掉生成的 CLAUDE.md 中所有 `<!-- TODO: ... -->` 行。
+删掉生成的文件中所有 `<!-- TODO: ... -->` 行。
 
 ---
 
@@ -101,11 +107,11 @@ Layer 4: Runtime     <- entry points (src/main.py)
 
 - 保留 `harness-checks` job（所有技术栈通用）
 - 根据技术栈，**取消注释**对应的 build job 段落：
-  - Rust → 取消 `# === Rust Checks ===` 段的注释
-  - Next.js → 取消 `# === Node.js / Next.js Checks ===` 段的注释
-  - Go → 取消 `# === Go Checks ===` 段的注释
-  - Python → 取消 `# === Python Checks ===` 段的注释
-  - 其他 → 只保留 harness-checks
+  - Rust -> 取消 `# === Rust Checks ===` 段的注释
+  - Next.js -> 取消 `# === Node.js / Next.js Checks ===` 段的注释
+  - Go -> 取消 `# === Go Checks ===` 段的注释
+  - Python -> 取消 `# === Python Checks ===` 段的注释
+  - 其他 -> 只保留 harness-checks
 - 删除其余被注释的技术栈段落（保持文件干净）
 
 ---
@@ -123,7 +129,7 @@ Layer 4: Runtime     <- entry points (src/main.py)
 
 **Go / Python / 其他：** 无专用文件需要复制，跳过。
 
-`stacks/` 下的 `CLAUDE.md.example` 文件是子目录 CLAUDE.md 的参考模板，不复制——后续创建子目录 CLAUDE.md 时参考即可。
+`stacks/` 下的 `CLAUDE.md.example` 文件是子目录项目指令文件的参考模板，不复制——后续创建子目录指令文件时参考即可。
 
 ---
 
@@ -175,8 +181,8 @@ references: []
 删除以下文件和目录（初始化完成后不再需要）：
 
 - `INIT.md`（本文件）
-- `CLAUDE.md.template`（已生成真正的 CLAUDE.md）
-- `.github/workflows/ci.yml.template`（已生成真正的 ci.yml）
+- `agent-instructions.md.template`（已生成 CLAUDE.md 和 AGENTS.md）
+- `.github/workflows/ci.yml.template`（已生成 ci.yml）
 - `stacks/` 目录（专用文件已复制到位）
 
 ---
@@ -198,12 +204,12 @@ references: []
 
 - 项目：<项目名>
 - 技术栈：<技术栈>
-- 生成的文件：CLAUDE.md, ci.yml, how-to-develop.md, quality-grades.md, feature-index.yaml, registry-ref.yaml
+- 生成的文件：CLAUDE.md, AGENTS.md, ci.yml, how-to-develop.md, quality-grades.md, feature-index.yaml, registry-ref.yaml
 - 护栏检查：全部通过
 
 ## 下一步
 
-1. 审阅并微调 CLAUDE.md（如需补充项目特有规则）
-2. 描述产品需求，我来生成产品蓝图（/blueprint）
-3. 描述第一个功能，我来设计 ExecPlan（/design）
+1. 审阅并微调 CLAUDE.md / AGENTS.md（如需补充项目特有规则）
+2. 描述产品需求，我来生成产品蓝图（参考 docs/skills/blueprint.md）
+3. 描述第一个功能，我来设计 ExecPlan（参考 docs/skills/design.md）
 ```

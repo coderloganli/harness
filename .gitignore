@@ -25,6 +25,8 @@ Thumbs.db
 # Entropy report (generated)
 entropy-report.md
 
-# CLAUDE.md (project-specific, not committed)
+# Agent instruction files (project-specific, not committed)
 CLAUDE.md
 **/CLAUDE.md
+AGENTS.md
+**/AGENTS.md

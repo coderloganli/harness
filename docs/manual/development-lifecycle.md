@@ -27,7 +27,7 @@
 |------|--------|------|
 | 1 | 人类 | 描述需求 |
 | 2 | Agent | 使用 AskUserQuestion 深入提问 |
-| 3 | Agent | 读取 CLAUDE.md 约束 + ExecPlan 模板 |
+| 3 | Agent | 读取项目指令文件约束 + ExecPlan 模板 |
 | 4 | Agent | 生成 ExecPlan（Status: `draft`） |
 | 5 | 人类 | 审批 → Status 改为 `approved` |
 
@@ -66,7 +66,7 @@ harness-checks (bash scripts/lint-all.sh)
 Agent 犯错
     ↓ 分析根因
 缺什么？
-    ├── 缺文档 → 补充 CLAUDE.md 或 ExecPlan
+    ├── 缺文档 → 补充项目指令文件或 ExecPlan
     ├── 缺规则 → 新增 linter 到 scripts/linters/
     ├── 缺测试 → 补充测试
     └── 缺工具 → 改进 Agent Skill
