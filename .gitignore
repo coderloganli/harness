@@ -25,8 +25,9 @@ Thumbs.db
 # Entropy report (generated)
 entropy-report.md
 
-# Agent instruction files (project-specific, not committed)
-CLAUDE.md
+# Agent instruction files in subdirectories (project-specific, not committed)
+# Root CLAUDE.md and AGENTS.md ARE committed as bootstrap seeds.
 **/CLAUDE.md
-AGENTS.md
+!CLAUDE.md
 **/AGENTS.md
+!AGENTS.md
