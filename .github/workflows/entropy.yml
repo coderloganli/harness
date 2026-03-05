@@ -18,19 +18,16 @@ jobs:
         with:
           python-version: "3.x"
 
-      # Uncomment for Rust projects:
+      # Rust projects: uncomment to enable cargo-machete
       # - name: Install Rust toolchain
+      #   if: hashFiles('Cargo.toml') != ''
       #   uses: dtolnay/rust-toolchain@stable
       # - name: Install cargo-machete
+      #   if: hashFiles('Cargo.toml') != ''
       #   run: cargo install cargo-machete
 
       - name: Run harness linters
         run: bash scripts/lint-all.sh
-
-      # Uncomment for Rust projects:
-      # - name: Run cargo machete
-      #   continue-on-error: true
-      #   run: cargo machete
 
       - name: Generate entropy report
         run: python3 scripts/entropy-report.py

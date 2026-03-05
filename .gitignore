@@ -25,7 +25,6 @@ Thumbs.db
 # Entropy report (generated)
 entropy-report.md
 
-# CLAUDE.md (project instructions, not committed from template)
-# Uncomment the following if you want CLAUDE.md excluded from git:
-# CLAUDE.md
-# **/CLAUDE.md
+# CLAUDE.md (project-specific, not committed)
+CLAUDE.md
+**/CLAUDE.md

@@ -1,131 +1,209 @@
-# Harness Engineering 模板
+# 项目初始化指南
 
-> 一套围绕 AI Agent 协作开发设计的工程体系模板。
-> 基于 [OpenAI Harness Engineering](https://openai.com/index/harness-engineering/) 原则。
+> 本文件供 AI Agent 阅读并执行。用户复制 harness 模板到新项目后，Agent 读此文件完成全部初始化。
 
-## 模板结构
+---
 
+## 阶段 1：向用户收集信息
+
+依次询问，每次等用户回答后再问下一个：
+
+1. **项目名称**（英文，用于 CLAUDE.md 标题和各处引用）
+2. **一句话描述**（这个项目做什么）
+3. **技术栈**——给出选项让用户选：
+   - Rust (Axum)
+   - Next.js / TypeScript
+   - Go
+   - Python
+   - 其他 / 暂不确定
+4. **项目结构**——单服务还是 monorepo？
+5. **有没有额外的核心不变量？**（如"必须支持多租户"、"不用 ORM"等，没有就跳过）
+
+收集完毕后，向用户复述确认，确认后进入阶段 2。
+
+---
+
+## 阶段 2：生成 CLAUDE.md
+
+读取 `CLAUDE.md.template` 作为骨架，根据收集的信息填充以下内容：
+
+### 2.1 替换项目名
+
+把模板第一行 `# <项目名>` 替换为实际项目名。
+
+### 2.2 填入分层架构
+
+根据技术栈，替换模板中 `<!-- TODO: 定义项目的分层架构 -->` 和示例架构块：
+
+**Rust (Axum)：**
 ```
-harness/
-├── INIT.md                          # 本文件（初始化指南）
-├── CLAUDE.md.template               # 根 CLAUDE.md 模板（需定制）
-├── scripts/
-│   ├── lint-all.sh                  # 统一 linter 入口（通用）
-│   ├── entropy-report.py            # 熵报告生成器（通用）
-│   └── linters/
-│       ├── check-env-files.sh       # .env 泄露检查（通用）
-│       └── check-doc-freshness.py   # 文档时效检查（通用）
-├── .github/workflows/
-│   ├── ci.yml.template              # CI 配置（需定制 build 命令）
-│   └── entropy.yml                  # 熵管理定时扫描（通用）
-├── .claude/commands/                # 8 个 Agent Skill（通用）
-│   ├── implement.md
-│   ├── code-review.md
-│   ├── test.md
-│   ├── acceptance.md
-│   ├── entropy-sweep.md
-│   ├── blueprint.md
-│   ├── design.md
-│   └── init-project.md
-├── docs/
-│   ├── plans/TEMPLATE.md            # ExecPlan 模板（通用）
-│   ├── manual/                      # 6 本使用手册（通用）
-│   ├── harness-log.md               # Harness 改进日志模板
-│   ├── quality-grades.md.template   # 品质等级追踪模板（需填入模块）
-│   └── how-to-develop.md.template   # 使用手册入口（需定制）
-├── schemas/validation/
-│   └── check-consistency.py         # Schema ↔ Model 一致性（Rust 项目通用）
-├── stacks/
-│   ├── rust/                        # Rust 技术栈专用
-│   │   ├── linters/
-│   │   │   ├── check-dependency-direction.sh
-│   │   │   ├── check-sql-location.sh
-│   │   │   ├── check-error-types.sh
-│   │   │   └── check-api-response-format.sh
-│   │   ├── clippy.toml
-│   │   └── CLAUDE.md.example        # services/CLAUDE.md 参考
-│   └── nextjs/                      # Next.js 技术栈专用
-│       ├── linters/
-│       │   └── check-import-boundaries.sh
-│       └── CLAUDE.md.example        # apps/CLAUDE.md 参考
-└── .gitignore
+Layer 0: Types       <- shared/src/models/  (struct, enum, newtype ID)
+Layer 1: Config      <- shared/src/config/  (env vars, feature flags)
+Layer 2: Repo        <- shared/src/db/      (all SQL lives here)
+Layer 3: Service     <- api/src/services/, worker/src/jobs/
+Layer 4: Runtime     <- api/src/main.rs, worker/src/main.rs
 ```
 
-## 初始化新项目
-
-### 步骤 1：复制通用文件
-
-```bash
-# 在新项目根目录执行
-PROJECT_ROOT=$(pwd)
-HARNESS=/c/dev/harness
-
-# 通用脚本
-cp -r $HARNESS/scripts $PROJECT_ROOT/
-cp -r $HARNESS/.github $PROJECT_ROOT/
-
-# 重命名 ci.yml.template → ci.yml（后续需编辑）
-mv $PROJECT_ROOT/.github/workflows/ci.yml.template $PROJECT_ROOT/.github/workflows/ci.yml
-
-# Agent Skills
-cp -r $HARNESS/.claude $PROJECT_ROOT/
-
-# 文档模板
-cp -r $HARNESS/docs $PROJECT_ROOT/
-mv $PROJECT_ROOT/docs/quality-grades.md.template $PROJECT_ROOT/docs/quality-grades.md
-mv $PROJECT_ROOT/docs/how-to-develop.md.template $PROJECT_ROOT/docs/how-to-develop.md
-
-# Schema 验证（Rust 项目）
-cp -r $HARNESS/schemas $PROJECT_ROOT/
-
-# .gitignore
-cp $HARNESS/.gitignore $PROJECT_ROOT/
+**Next.js / TypeScript：**
+```
+Layer 0: Types       <- shared types / interfaces (src/types/)
+Layer 1: Config      <- configuration (src/config/)
+Layer 2: Data        <- API client / data access (src/lib/)
+Layer 3: Logic       <- hooks, utilities (src/hooks/, src/lib/)
+Layer 4: UI          <- pages and components (src/app/, src/components/)
 ```
 
-### 步骤 2：复制技术栈专用文件
-
-```bash
-# Rust 项目
-cp $HARNESS/stacks/rust/linters/* $PROJECT_ROOT/scripts/linters/
-cp $HARNESS/stacks/rust/clippy.toml $PROJECT_ROOT/
-
-# Next.js 项目
-cp $HARNESS/stacks/nextjs/linters/* $PROJECT_ROOT/scripts/linters/
+**Go：**
+```
+Layer 0: Types       <- domain models (internal/domain/)
+Layer 1: Config      <- configuration (internal/config/)
+Layer 2: Repo        <- database / storage (internal/repo/)
+Layer 3: Service     <- business logic (internal/service/)
+Layer 4: Runtime     <- entry points (cmd/)
 ```
 
-### 步骤 3：定制（必须手动完成）
-
-| 文件 | 定制内容 |
-|------|---------|
-| `CLAUDE.md` | 参照 `CLAUDE.md.template`，填入项目架构、不变量、文档路径 |
-| `.github/workflows/ci.yml` | 修改 build/test 命令（cargo/npm/go/...） |
-| `docs/quality-grades.md` | 填入项目模块列表 |
-| `docs/how-to-develop.md` | 修改项目名和文档链接 |
-| `scripts/lint-all.sh` | 修改第 13 行的 banner 名称 |
-
-### 步骤 4：验证
-
-```bash
-bash scripts/lint-all.sh
+**Python：**
+```
+Layer 0: Types       <- domain models (src/models/)
+Layer 1: Config      <- configuration (src/config/)
+Layer 2: Repo        <- database / storage (src/db/)
+Layer 3: Service     <- business logic (src/services/)
+Layer 4: Runtime     <- entry points (src/main.py)
 ```
 
-全部通过即可开始开发。
+**其他 / 暂不确定：** 保留模板中的通用架构，后续再定制。
 
-## 技术栈适配
+### 2.3 填入编码约定指针
 
-| 技术栈 | 通用文件 | 专用 linter | 编译命令 |
-|--------|---------|------------|---------|
-| Rust (Axum) | 全部 | check-dependency-direction, check-sql-location, check-error-types, check-api-response-format | `cargo check/test` |
-| Next.js/TS | 全部 | check-import-boundaries | `npm run lint/build` |
-| Go | 全部 | 需自建（check-import-cycles 等） | `go vet/test` |
-| Python | 全部 | 需自建（check-import-layers 等） | `ruff/pytest` |
+替换 `<!-- TODO: 指向子目录 CLAUDE.md -->` 部分：
 
-## 框架 5 大组件
+| 技术栈 | 内容 |
+|--------|------|
+| Rust | `- Backend services -> services/CLAUDE.md` |
+| Next.js | `- Frontend app -> src/CLAUDE.md` |
+| Go | `- Go services -> internal/CLAUDE.md` |
+| Python | `- Python services -> src/CLAUDE.md` |
+| 其他 | `- Sub-directories -> <dir>/CLAUDE.md` |
 
-| # | 组件 | 职责 | 核心文件 |
-|---|------|------|---------|
-| 1 | 知识库 | Agent 获取上下文 | CLAUDE.md (×N) + docs/ + schemas/ |
-| 2 | 护栏系统 | 机械化强制执行规则 | scripts/linters/ + lint-all.sh |
-| 3 | 可观测栈 | Agent 看到运行效果 | docker-compose.yml + infra/ |
-| 4 | Agent 工作流 | 标准化开发流程 | .claude/commands/ (×8) |
-| 5 | 熵管理 | 定期清理代码腐化 | entropy-report.py + entropy.yml |
+### 2.4 填入核心不变量
+
+保留模板中的默认不变量，把用户提供的额外不变量追加到 `Core Invariants` 列表中。
+
+### 2.5 移除所有 TODO 注释
+
+删掉生成的 CLAUDE.md 中所有 `<!-- TODO: ... -->` 行。
+
+---
+
+## 阶段 3：生成 CI 配置
+
+将 `.github/workflows/ci.yml.template` 复制为 `.github/workflows/ci.yml`，然后：
+
+- 保留 `harness-checks` job（所有技术栈通用）
+- 根据技术栈，**取消注释**对应的 build job 段落：
+  - Rust → 取消 `# === Rust Checks ===` 段的注释
+  - Next.js → 取消 `# === Node.js / Next.js Checks ===` 段的注释
+  - Go → 取消 `# === Go Checks ===` 段的注释
+  - Python → 取消 `# === Python Checks ===` 段的注释
+  - 其他 → 只保留 harness-checks
+- 删除其余被注释的技术栈段落（保持文件干净）
+
+---
+
+## 阶段 4：复制技术栈专用文件
+
+根据技术栈，从 `stacks/` 目录复制文件：
+
+**Rust：**
+- `stacks/rust/linters/*` -> `scripts/linters/`
+- `stacks/rust/clippy.toml` -> 项目根目录
+
+**Next.js：**
+- `stacks/nextjs/linters/*` -> `scripts/linters/`
+
+**Go / Python / 其他：** 无专用文件需要复制，跳过。
+
+`stacks/` 下的 `CLAUDE.md.example` 文件是子目录 CLAUDE.md 的参考模板，不复制——后续创建子目录 CLAUDE.md 时参考即可。
+
+---
+
+## 阶段 5：处理模板文件
+
+| 模板文件 | 操作 |
+|---------|------|
+| `docs/how-to-develop.md.template` | 重命名为 `docs/how-to-develop.md`，将 `<date>` 替换为今天日期 |
+| `docs/quality-grades.md.template` | 重命名为 `docs/quality-grades.md`，将 `<date>` 替换为今天日期 |
+| `docs/harness-log.md` | 将 `<date>` 替换为今天日期 |
+| `docs/plans/TEMPLATE.md` | 保留不动（它是 ExecPlan 模板，持续使用） |
+
+---
+
+## 阶段 6：创建脚手架目录和文件
+
+创建以下空目录（如不存在）：
+
+```
+docs/feature-contract/
+docs/reviews/
+schemas/api/
+schemas/db/
+ssot/
+```
+
+创建以下脚手架文件（如不存在）：
+
+**`docs/feature-index.yaml`：**
+```yaml
+# Feature Index — tracks all feature contracts and their status.
+# Updated: <今天日期>
+
+features: []
+```
+
+**`ssot/registry-ref.yaml`：**
+```yaml
+# SSOT Registry Reference — maps external data sources to local schema files.
+# Updated: <今天日期>
+
+references: []
+```
+
+---
+
+## 阶段 7：清理引导文件
+
+删除以下文件和目录（初始化完成后不再需要）：
+
+- `INIT.md`（本文件）
+- `CLAUDE.md.template`（已生成真正的 CLAUDE.md）
+- `.github/workflows/ci.yml.template`（已生成真正的 ci.yml）
+- `stacks/` 目录（专用文件已复制到位）
+
+---
+
+## 阶段 8：验证
+
+运行 `bash scripts/lint-all.sh`，确认全部通过。
+
+如有失败，根据错误信息修复后重新运行，直到全部通过。
+
+---
+
+## 阶段 9：向用户报告
+
+输出初始化摘要：
+
+```
+## 初始化完成
+
+- 项目：<项目名>
+- 技术栈：<技术栈>
+- 生成的文件：CLAUDE.md, ci.yml, how-to-develop.md, quality-grades.md, feature-index.yaml, registry-ref.yaml
+- 护栏检查：全部通过
+
+## 下一步
+
+1. 审阅并微调 CLAUDE.md（如需补充项目特有规则）
+2. 描述产品需求，我来生成产品蓝图（/blueprint）
+3. 描述第一个功能，我来设计 ExecPlan（/design）
+```

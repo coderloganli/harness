@@ -104,21 +104,46 @@ def collect_linter_results() -> list[dict]:
     return results
 
 
-def run_cargo_machete() -> dict:
-    """Run cargo machete if available.
+def run_dependency_checks() -> list[dict]:
+    """Run dependency-unused checks based on detected project type.
 
-    cargo is usually installed but the machete subcommand may not be.
-    In that case cargo exits non-zero with 'no such command' — treat
-    this as skipped, not failed.
+    Auto-detects the project stack by looking for marker files
+    (Cargo.toml, package.json, etc.) and runs the appropriate tool.
     """
-    result = run_check(["cargo", "machete"], "cargo-machete")
-    if result["passed"] is False and "no such command" in (result["output"] or ""):
-        result["passed"] = None  # mark as skipped
-        result["output"] = "cargo-machete is not installed."
-    return result
+    results: list[dict] = []
+
+    # Rust: cargo machete
+    if (REPO_ROOT / "Cargo.toml").exists():
+        result = run_check(["cargo", "machete"], "cargo-machete")
+        if result["passed"] is False and "no such command" in (result["output"] or ""):
+            result["passed"] = None
+            result["output"] = "cargo-machete is not installed (optional: cargo install cargo-machete)."
+        results.append(result)
+
+    # Node.js: depcheck (only if installed)
+    if (REPO_ROOT / "package.json").exists():
+        result = run_check(["npx", "--no", "depcheck"], "depcheck")
+        if result["passed"] is None:
+            result["output"] = "depcheck is not installed (optional: npm i -g depcheck)."
+        results.append(result)
+
+    # Go: go mod tidy check (built-in)
+    if (REPO_ROOT / "go.mod").exists():
+        result = run_check(["go", "mod", "verify"], "go-mod-verify")
+        results.append(result)
+
+    # If no stack detected, return a skip entry
+    if not results:
+        results.append({
+            "label": "dependency-check",
+            "passed": None,
+            "output": "No supported project type detected (Cargo.toml/package.json/go.mod).",
+        })
+
+    return results
 
 
-def build_report(linter_results: list[dict], machete_result: dict) -> str:
+def build_report(linter_results: list[dict], dep_results: list[dict]) -> str:
     """Build the Markdown report string."""
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
@@ -152,24 +177,27 @@ def build_report(linter_results: list[dict], machete_result: dict) -> str:
 
     lines.append("")
 
-    # --- cargo machete ---
-    lines.append("## Cargo Machete (unused dependencies)")
+    # --- Dependency checks ---
+    lines.append("## Dependency Checks (unused dependencies)")
     lines.append("")
-    total += 1
-    if machete_result["passed"] is None:
-        lines.append("*Skipped — cargo-machete not installed.*")
-        skipped += 1
-    elif machete_result["passed"]:
-        lines.append("No unused dependencies detected.")
-        passed += 1
-    else:
-        lines.append("Potential unused dependencies found:")
-        lines.append("")
-        lines.append("```")
-        lines.append(machete_result["output"])
-        lines.append("```")
 
-    lines.append("")
+    for r in dep_results:
+        total += 1
+        if r["passed"] is None:
+            lines.append(f"*{r['label']}: Skipped — {r['output']}*")
+            lines.append("")
+            skipped += 1
+        elif r["passed"]:
+            lines.append(f"**{r['label']}**: No unused dependencies detected.")
+            lines.append("")
+            passed += 1
+        else:
+            lines.append(f"**{r['label']}**: Potential unused dependencies found:")
+            lines.append("")
+            lines.append("```")
+            lines.append(r["output"])
+            lines.append("```")
+            lines.append("")
 
     # --- Health score ---
     scorable = total - skipped
@@ -190,10 +218,10 @@ def main() -> int:
     print("Collecting linter results ...")
     linter_results = collect_linter_results()
 
-    print("Running cargo machete ...")
-    machete_result = run_cargo_machete()
+    print("Running dependency checks ...")
+    dep_results = run_dependency_checks()
 
-    report = build_report(linter_results, machete_result)
+    report = build_report(linter_results, dep_results)
 
     # Write to file
     REPORT_PATH.write_text(report, encoding="utf-8")
@@ -206,7 +234,7 @@ def main() -> int:
     # Return non-zero only if any check actually failed (not skipped).
     any_failed = any(
         r["passed"] is False
-        for r in linter_results + [machete_result]
+        for r in linter_results + dep_results
     )
     return 1 if any_failed else 0
 
