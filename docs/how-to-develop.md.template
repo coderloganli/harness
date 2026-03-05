@@ -1,0 +1,60 @@
+# Harness Engineering 使用手册
+
+> Updated: <date>
+
+本手册说明项目的 Harness Engineering 框架——它是怎么实现的，以及你要怎么用它。
+
+Harness 是一套围绕 AI Agent 协作开发设计的工程体系。你负责意图和决策，Agent 负责执行，Harness 保障质量。
+
+---
+
+## 整体架构
+
+```
+你（人类）                         Harness 框架
+──────                            ──────────
+                    ┌─────────────────────────────────────────────┐
+描述需求 ─────→     │  知识库                                      │
+                    │  CLAUDE.md · ExecPlan · Schema · 文档        │
+                    │     ↓ Agent 读取上下文                       │
+审批 ExecPlan ──→   │  Agent Skills                               │
+                    │  /implement · /code-review · /test           │
+                    │  /acceptance · /entropy-sweep                │
+                    │     ↓ Agent 执行代码                         │
+                    │  Lint 系统              可观测栈              │
+                    │  Linter 自动拦截  ←→   日志 + 指标反馈        │
+                    │     ↓ 质量保障                               │
+验收结果 ←─────     │  熵管理                                      │
+                    │  持续监控一致性和健康度                       │
+                    └─────────────────────────────────────────────┘
+```
+
+**你只有 3 个触点**：① 告诉 Agent 做什么 → ② 审批计划 → ③ 验收结果
+
+---
+
+## 快速上手
+
+| 我要做什么 | 怎么做 |
+|-----------|--------|
+| 开发新功能 | 描述需求 → Agent 生成 ExecPlan → 你审批 → `/implement` → 验收 |
+| 修 Bug | 直接描述问题，Agent 自动修复 |
+| 需求变更 | 先告诉 Agent 改文档，确认后改代码 |
+| 补测试 | `/test <路径>` |
+| 定期维护 | `/entropy-sweep` |
+| Agent 犯错 | 不手动修代码——改进 Harness（补规则/补文档/补测试） |
+
+---
+
+## 各组件详细指南
+
+<!-- TODO: 根据实际创建的文档更新链接 -->
+
+| 组件 | 手册 | 一句话说明 |
+|------|------|-----------|
+| 完整生命周期 | manual/development-lifecycle.md | 所有组件如何协作 |
+| 知识库 | manual/knowledge-base.md | Agent 从哪里获取上下文 |
+| Lint 系统 | manual/lint-system.md | 自动拦截不合规代码 |
+| Agent Skills | manual/agent-skills.md | `/` 命令的触发方式和预期行为 |
+| 可观测栈 | manual/observability.md | 本地开发环境的日志和指标 |
+| 熵管理 | manual/entropy-management.md | 代码库健康度监控 |

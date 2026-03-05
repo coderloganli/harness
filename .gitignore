@@ -1,0 +1,31 @@
+# Build
+target/
+.next/
+out/
+dist/
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.production
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Entropy report (generated)
+entropy-report.md
+
+# CLAUDE.md (project instructions, not committed from template)
+# Uncomment the following if you want CLAUDE.md excluded from git:
+# CLAUDE.md
+# **/CLAUDE.md

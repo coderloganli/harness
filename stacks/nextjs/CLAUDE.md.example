@@ -1,0 +1,52 @@
+# apps/CLAUDE.md 参考模板
+
+## 技术栈
+
+- Next.js (App Router) + TypeScript + Tailwind CSS
+
+## 组件模式
+
+| 类型 | 使用场景 | 标记 |
+|------|---------|------|
+| Server Component | 默认 — 静态内容、数据获取 | 无标记（默认） |
+| Client Component | 需要交互 — 状态、事件、浏览器 API | `'use client'` |
+
+## 文件组织
+
+```
+src/
+├── app/              # Next.js App Router (pages + layouts)
+├── components/       # Reusable React components
+├── lib/              # Utilities, API client, helpers
+└── styles/           # Global styles
+```
+
+## 样式规则
+
+- Tailwind CSS only — no CSS modules, no inline `style=`
+- Desktop-first responsive design (use `md:` breakpoints for mobile)
+
+## 数据获取
+
+| 环境 | 方式 |
+|------|------|
+| Server Component | `fetch()` with caching |
+| Client Component | SWR or TanStack Query |
+
+All API calls go through `lib/api-client.ts`.
+
+## TypeScript 规则
+
+- strict mode enabled
+- No `any` type
+- Use `interface` for object shapes, `type` for unions/intersections
+- Props types: `<ComponentName>Props`
+
+## 命名约定
+
+| Item | Convention | Example |
+|------|-----------|---------|
+| Component | PascalCase | `ScoreCard.tsx` |
+| Utility | camelCase | `formatScore.ts` |
+| Route | kebab-case | `src/app/dashboard/` |
+| CSS class | Tailwind utilities | `className="flex items-center"` |

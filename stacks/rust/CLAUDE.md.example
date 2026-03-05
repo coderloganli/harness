@@ -1,0 +1,58 @@
+# services/CLAUDE.md 参考模板
+
+## 分层架构
+
+```
+Layer 0: Types       ← shared/src/models/  (struct, enum, newtype ID)
+Layer 1: Config      ← shared/src/config/  (env vars, feature flags)
+Layer 2: Repo        ← shared/src/db/      (all SQL lives here)
+Layer 3: Service     ← api/src/services/, worker/src/jobs/
+Layer 4: Runtime     ← api/src/main.rs, worker/src/main.rs
+```
+
+Dependencies: Layer N may depend on Layer 0..N-1, never reverse.
+
+## 依赖禁止矩阵
+
+| Crate | MUST NOT depend on |
+|-------|-------------------|
+| shared | api, worker |
+| api | worker |
+| worker | api |
+
+## 错误处理
+
+| Crate | Strategy |
+|-------|----------|
+| shared | `thiserror` only — define concrete error enums |
+| api | `thiserror` for domain errors, `anyhow` for glue |
+| worker | same as api |
+
+## 数据库访问
+
+- ALL SQL in `shared/src/db/` — one file per entity
+- Use `sqlx::query!` / `sqlx::query_as!` macros (compile-time checked)
+- api/worker call `shared::db::*` functions, never write SQL directly
+
+## 依赖管理
+
+- All dependencies declared in workspace `Cargo.toml` [workspace.dependencies]
+- Crates reference via `{ workspace = true }`
+
+## 命名约定
+
+| Item | Convention | Example |
+|------|-----------|---------|
+| Crate | kebab-case | `myapp-shared` |
+| Module | snake_case | `site_analyses` |
+| Struct | PascalCase | `SiteAnalysis` |
+| Function | snake_case | `find_by_id` |
+| Const | SCREAMING_SNAKE | `MAX_RETRY_COUNT` |
+| Newtype ID | PascalCase + Id | `UserId`, `ProjectId` |
+
+## 测试约定
+
+- Unit tests: `#[cfg(test)] mod tests` in the same file
+- Integration tests (DB): `services/shared/tests/` with testcontainers
+- API tests: `services/api/tests/` with axum::test helpers
+- Naming: `test_<what>_<scenario>_<expected>`
