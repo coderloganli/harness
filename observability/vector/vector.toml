@@ -1,0 +1,37 @@
+# Vector configuration — fan-out routing for logs and metrics
+
+# ─── Sources ───────────────────────────────────────────────
+
+[sources.docker_logs]
+type = "docker_logs"
+
+[sources.app_logs]
+type = "file"
+include = ["/var/log/app/*.log"]
+read_from = "beginning"
+
+[sources.prometheus_scrape]
+type = "prometheus_scrape"
+endpoints = ["http://host.docker.internal:9090/metrics"]
+scrape_interval_secs = 15
+
+# ─── Sinks ─────────────────────────────────────────────────
+
+[sinks.victoria_logs]
+type = "elasticsearch"
+inputs = ["docker_logs", "app_logs"]
+endpoints = ["http://victorialogs:9428/insert/elasticsearch/"]
+mode = "bulk"
+api_version = "v8"
+healthcheck.enabled = false
+
+[sinks.victoria_logs.query]
+_msg_field = "message"
+_time_field = "timestamp"
+_stream_fields = "host,container_name"
+
+[sinks.victoria_metrics]
+type = "prometheus_remote_write"
+inputs = ["prometheus_scrape"]
+endpoint = "http://victoriametrics:8428/api/v1/write"
+healthcheck.enabled = false

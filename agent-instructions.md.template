@@ -1,25 +1,32 @@
 # <项目名>
 
+## 开发流程
+
+只有两件事：
+
+1. **`/implement`** — 需求 → 访谈 → 契约(harness/contracts/) → 审批 → 编码+测试+观测 → 验收
+2. **`/sweep`** — 手动触发，清理技术债
+
+契约中的用户流程是唯一契约。测试验证用户流程，验收按用户流程走。
+
 ## Quick Navigation
 
 <!-- TODO: 填入项目的文档路径 -->
 
 | Document | Path |
 |----------|------|
-| **How to Develop** | **`docs/how-to-develop.md`** |
-| Product Blueprint | `docs/blueprint.md` |
-| Tech Architecture | `docs/architecture.md` |
-| Feature Contracts | `docs/feature-contract/` (index: `docs/feature-index.yaml`) |
-| ExecPlans | `docs/plans/` |
-| Harness Log | `docs/harness-log.md` |
+| **How to Develop** | **`harness/how-to-develop.md`** |
+| Tech Architecture | `harness/architecture.md` |
+| Contracts | `harness/contracts/` |
+| Modules | `harness/modules/` |
+| Harness Log | `harness/harness-log.md` |
 
 ## Core Invariants
 
 <!-- TODO: 填入项目的核心不变量（用否定形式：这些 MUST NOT 存在） -->
 
 - Code in English, documentation in Chinese
-- Schema files (`schemas/`) are the single source of truth — code MUST NOT define data models independently
-- Update docs BEFORE updating code — when requirements change, update feature contract first
+- Schema files (`harness/schemas/`) are the single source of truth — code MUST NOT define data models independently
 - These do NOT exist in this repo:
   - `.env` files (use `.env.example` for templates)
   - ...add project-specific prohibitions...
@@ -29,12 +36,12 @@
 <!-- TODO: 定义项目的分层架构 -->
 
 ```
-Layer 0: Types       ← shared types / models
-Layer 1: Config      ← configuration
-Layer 2: Data        ← database / storage
-Layer 3: Service     ← business logic
-Layer 4: Runtime     ← entry points (main, server)
-Layer 5: UI          ← frontend apps
+Layer 0: Types       <- shared types / models
+Layer 1: Config      <- configuration
+Layer 2: Data        <- database / storage
+Layer 3: Service     <- business logic
+Layer 4: Runtime     <- entry points (main, server)
+Layer 5: UI          <- frontend apps
 
 Dependencies flow forward only: Layer N may depend on Layer 0..N-1
 ```
@@ -43,29 +50,34 @@ Dependencies flow forward only: Layer N may depend on Layer 0..N-1
 
 <!-- TODO: 指向子目录 CLAUDE.md -->
 
-- Backend services → `services/CLAUDE.md`
-- Frontend apps → `apps/CLAUDE.md`
+- Backend services -> `services/CLAUDE.md`
+- Frontend apps -> `apps/CLAUDE.md`
 
-## Development Workflow
+## Mandatory Process
 
-1. Read ExecPlan (`docs/plans/`) + related Schema + related CLAUDE.md
-2. Code depth-first (data layer → service → runtime for each feature)
-3. Run build check after each step
-4. Run tests + `scripts/lint-all.sh` after completion
-5. Update related docs
-6. Update ExecPlan status → completed
+- **功能开发必须走 /implement 流程**——不允许跳过契约直接写代码
+- **契约不含技术设计**——技术设计写在 `harness/modules/<模块>.md` 和 `harness/architecture.md`
+- **每次开发必须启动可观测栈**——`bash harness/scripts/observability.sh up`
+- **每次提交前必须运行 lint**——`bash harness/scripts/lint-all.sh`
+
+## Observability
+
+可观测栈管理：
+
+```bash
+bash harness/scripts/observability.sh up        # 启动
+bash harness/scripts/observability.sh down      # 停止
+bash harness/scripts/observability.sh status    # 状态
+bash harness/scripts/observability.sh query-logs '<logql>'       # 查日志
+bash harness/scripts/observability.sh query-metrics '<promql>'   # 查指标
+bash harness/scripts/observability.sh query-traces '<traceql>'   # 查链路
+```
+
+详见 `harness/observability/README.md`
 
 ## Harness Rules
 
-- When Agent produces incorrect code → diagnose what's missing (docs/rules/tests) → improve the harness → log in `docs/harness-log.md`
+- When Agent produces incorrect code -> diagnose what's missing (docs/rules/tests) -> improve the harness -> log in `harness/harness-log.md`
 - Never manually fix code that should be caught by a linter — write the linter instead
 - Every linter error message MUST include remediation instructions
-- Run `scripts/lint-all.sh` before considering any task complete
-
-## Documentation Rules
-
-- All docs in Chinese (except code snippets)
-- Use ASCII diagrams or Mermaid for flows
-- Keep docs concise — prefer tables and lists over paragraphs
-- Every doc MUST have `Updated: <date>` at the top
-- Update date when modifying content
+- Run `bash harness/scripts/lint-all.sh` before considering any task complete

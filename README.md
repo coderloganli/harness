@@ -1,32 +1,31 @@
 # Harness Engineering
 
-一套围绕 AI Agent 协作开发设计的工程体系模板。适用于 **Claude Code** 和 **OpenAI Codex**（及任何能读文件的 AI Agent）。
+一套围绕 AI Agent 协作开发设计的工程体系模板。
 
-下载 repo，启动 Agent，它自动读取指令完成初始化。
+将本仓库内容复制到项目的 `harness/` 文件夹，启动 Claude Code，它自动完成初始化。
 
 基于 [OpenAI Harness Engineering](https://openai.com/index/harness-engineering/) 原则。
 
 ## 使用方式
 
 ```bash
-# 1. 下载模板
-git clone https://github.com/coderloganli/harness-claude.git my-project
-cd my-project
-rm -rf .git && git init   # 重新初始化为你自己的 repo
+# 1. 在目标项目根目录创建 harness 文件夹
+mkdir harness
 
-# 2. 启动 Agent（Claude Code 或 Codex 均可）
-claude   # 或 codex
+# 2. 将本仓库内容复制到 harness/
+git clone https://github.com/coderloganli/harness-claude.git /tmp/harness-src
+cp -r /tmp/harness-src/* harness/
+rm -rf /tmp/harness-src
+
+# 3. 启动 Claude Code
+claude
+# 告诉它："读 harness/INIT.md 并初始化项目"
 ```
 
-Agent 启动后自动读取 `CLAUDE.md`（或 `AGENTS.md`），发现项目未初始化，会去读 `INIT.md` 并向你提问：
-
-1. 项目名称
-2. 一句话描述
-3. 技术栈（Rust / Next.js / Go / Python / 其他）
-4. 项目结构（单服务 / monorepo）
-5. 额外约束
-
-然后 Agent 自主完成全部初始化，你只需回答问题和最终确认。
+Init 完成后：
+- 项目根目录生成 `CLAUDE.md`
+- 项目根目录生成 `.claude/commands/`（implement + sweep）
+- `harness/` 内生成架构文档、模块文档等
 
 ## 支持的技术栈
 
@@ -41,58 +40,70 @@ Agent 启动后自动读取 `CLAUDE.md`（或 `AGENTS.md`），发现项目未�
 
 | 组件 | 职责 | 核心文件 |
 |------|------|---------|
-| 知识库 | Agent 获取上下文 | `CLAUDE.md` / `AGENTS.md` + `docs/` + `schemas/` |
-| 护栏系统 | 机械化强制执行规则 | `scripts/linters/` + `lint-all.sh` |
-| 可观测栈 | Agent 看到运行效果 | 日志 + 指标（按项目配置） |
-| Agent 工作流 | 标准化开发流程 | `docs/skills/` (7 个技能) |
-| 熵管理 | 定期清理代码腐化 | `entropy-report.py` + `entropy.yml` |
+| 知识库 | Agent 获取上下文 | `CLAUDE.md` + `harness/architecture.md` + `harness/modules/` + `harness/schemas/` |
+| 契约系统 | 功能需求契约 | `harness/contracts/` |
+| 护栏系统 | 机械化强制执行规则 | `harness/scripts/linters/` + `lint-all.sh` |
+| 可观测栈 | 运行时日志/指标/链路 | `harness/observability/` |
+| 熵管理 | 定期清理代码腐化 | `entropy-report.py` |
 
 ## Agent Skills
 
-所有技能文档在 `docs/skills/`，任何 Agent 均可直接阅读执行：
+只有两件事：
 
-| 技能 | 文件 | 用途 |
-|------|------|------|
-| blueprint | `docs/skills/blueprint.md` | 生成或更新产品蓝图 |
-| design | `docs/skills/design.md` | 需求深挖，生成 ExecPlan |
-| implement | `docs/skills/implement.md` | 全自动开发流水线 |
-| test | `docs/skills/test.md` | 为指定模块生成并运行测试 |
-| code-review | `docs/skills/code-review.md` | 按 Harness 规则审查代码变更 |
-| acceptance | `docs/skills/acceptance.md` | 对照功能契约逐条验收 |
-| entropy-sweep | `docs/skills/entropy-sweep.md` | 扫描代码库不一致和腐化 |
+| 技能 | 用途 |
+|------|------|
+| `/implement` | 访谈 → 契约 → 审批 → 编码+测试+观测 → 验收 |
+| `/sweep` | 手动触发，全自动清理技术债 |
+
+契约中的用户流程是唯一契约。测试验证用户流程，验收按用户流程走。
 
 ## 项目结构
 
 ```
 harness/
-├── CLAUDE.md                         # 种子指令（引导 Agent 读 INIT.md）
-├── AGENTS.md                         # 同上（Codex 用）
-├── INIT.md                           # Agent 初始化指南（9 阶段）
-├── agent-instructions.md.template    # 项目指令文件骨架
+├── commands/                      # 技能定义（init 时复制到 .claude/commands/）
+│   ├── implement.md
+│   └── sweep.md
+├── contracts/                     # 功能契约存放处
+│   └── TEMPLATE.md
+├── modules/                       # 模块级技术文档
+│   └── TEMPLATE.md
+├── observability/                 # 可观测栈
+│   ├── docker-compose.yml
+│   ├── vector/vector.toml
+│   ├── victoriametrics/promscrape.yml
+│   ├── otel-collector/config.yaml
+│   └── README.md
 ├── scripts/
-│   ├── lint-all.sh                   # 统一 linter 入口（自动发现）
-│   ├── entropy-report.py             # 熵报告（自动检测技术栈）
-│   └── linters/                      # 通用 linter
-├── docs/
-│   ├── skills/                       # 7 个技能文档（Agent 通用）
-│   ├── plans/TEMPLATE.md             # ExecPlan 模板
-│   ├── manual/                       # 6 本使用手册
-│   └── *.template                    # 初始化时处理的模板
-├── .github/workflows/
-│   ├── ci.yml.template               # CI 模板
-│   └── entropy.yml                   # 每周熵扫描
-├── schemas/validation/               # Schema 一致性验证
-└── stacks/                           # 技术栈专用文件（初始化后删除）
-    ├── rust/
-    └── nextjs/
+│   ├── lint-all.sh
+│   ├── observability.sh
+│   ├── entropy-report.py
+│   └── linters/
+├── schemas/
+│   ├── api/
+│   ├── db/
+│   └── validation/check-consistency.py
+├── stacks/                        # 技术栈专用文件（init 后删除）
+│   ├── rust/
+│   └── nextjs/
+├── architecture.md.template
+├── how-to-develop.md.template
+├── quality-grades.md.template
+├── agent-instructions.md.template
+├── harness-log.md
+├── entropy-report.md
+├── INIT.md
+└── README.md
 ```
 
 ## 开发哲学
 
 - **Agent 犯错不手动修代码** —— 改进 Harness（补规则/补文档/补测试），让错误不再发生
-- **先文档后代码** —— 需求变更时先改功能契约，确认后再改代码
+- **用户流程是唯一契约** —— 契约以用户流程为核心，测试验证用户流程
+- **没有测试不算完成** —— 编码和测试是不可分割的
 - **Schema 是唯一事实来源** —— 代码中的类型定义必须与 Schema 一致
 - **Linter 自动拦截** —— 能被机器检查的规则不靠人记
+- **少即是多** —— 框架越简单，Agent 执行越可靠
 
 ## License
 

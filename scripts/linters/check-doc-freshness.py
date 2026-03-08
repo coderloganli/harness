@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Linter: Document Freshness Check
 
-Scans all .md files under docs/ for an "Updated: <date>" header.
+Scans harness .md files for an "Updated: <date>" header.
 Warns if any document has not been updated within the last 30 days.
+
+Scans: harness root .md files, harness/modules/, harness/contracts/
+Skips: .template files (not yet initialized)
 
 Uses only the Python standard library.
 """
@@ -11,8 +14,10 @@ import os
 import re
 import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
-DOCS_DIR = "docs"
+SCRIPT_DIR = Path(__file__).resolve().parent
+HARNESS_DIR = SCRIPT_DIR.parent.parent
 MAX_AGE_DAYS = 30
 DATE_PATTERN = re.compile(r">\s*Updated:\s*(\d{4}-\d{2}-\d{2})")
 
@@ -32,9 +37,35 @@ def find_updated_date(filepath: str) -> str | None:
     return None
 
 
+def collect_md_files(harness_dir: Path) -> list[str]:
+    """Collect .md files to check from harness directory."""
+    files = []
+
+    # Root-level .md files (skip .template files — not yet initialized)
+    for f in sorted(harness_dir.glob("*.md")):
+        if f.suffix == ".md" and not f.name.endswith(".template"):
+            files.append(str(f))
+
+    # Subdirectories: modules/, contracts/
+    for subdir in ("modules", "contracts"):
+        d = harness_dir / subdir
+        if d.is_dir():
+            for f in sorted(d.glob("*.md")):
+                if f.name == "TEMPLATE.md":
+                    continue
+                files.append(str(f))
+
+    return files
+
+
 def main() -> int:
-    if not os.path.isdir(DOCS_DIR):
-        print("✅ Document freshness check passed (docs/ directory not found, skipping).")
+    if not HARNESS_DIR.is_dir():
+        print("✅ Document freshness check passed (harness directory not found, skipping).")
+        return 0
+
+    md_files = collect_md_files(HARNESS_DIR)
+    if not md_files:
+        print("✅ Document freshness check passed (no documents to check).")
         return 0
 
     today = datetime.now()
@@ -42,32 +73,27 @@ def main() -> int:
     warnings: list[str] = []
     missing_date: list[str] = []
 
-    for root, _dirs, files in os.walk(DOCS_DIR):
-        for filename in sorted(files):
-            if not filename.endswith(".md"):
-                continue
+    for filepath in md_files:
+        date_str = find_updated_date(filepath)
 
-            filepath = os.path.join(root, filename)
-            date_str = find_updated_date(filepath)
+        if date_str is None:
+            missing_date.append(filepath)
+            continue
 
-            if date_str is None:
-                missing_date.append(filepath)
-                continue
+        try:
+            updated = datetime.strptime(date_str, "%Y-%m-%d")
+        except ValueError:
+            warnings.append(
+                f"⚠️  {filepath} has invalid date format: '{date_str}' (expected YYYY-MM-DD)"
+            )
+            continue
 
-            try:
-                updated = datetime.strptime(date_str, "%Y-%m-%d")
-            except ValueError:
-                warnings.append(
-                    f"⚠️  {filepath} has invalid date format: '{date_str}' (expected YYYY-MM-DD)"
-                )
-                continue
-
-            age_days = (today - updated).days
-            if updated < threshold:
-                warnings.append(
-                    f"⚠️  {filepath} last updated {age_days} days ago ({date_str}). "
-                    f"Please verify content is still accurate and update the date."
-                )
+        age_days = (today - updated).days
+        if updated < threshold:
+            warnings.append(
+                f"⚠️  {filepath} last updated {age_days} days ago ({date_str}). "
+                f"Please verify content is still accurate and update the date."
+            )
 
     if missing_date:
         print(f"ℹ️  {len(missing_date)} doc(s) without 'Updated:' header (not scored):")

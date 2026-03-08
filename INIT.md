@@ -1,7 +1,7 @@
 # 项目初始化指南
 
-> 本文件供 AI Agent（Claude / Codex / 其他）阅读并执行。
-> 用户复制 harness 模板到新项目后，Agent 读此文件完成全部初始化。
+> 本文件供 AI Agent 阅读并执行。
+> 用户将本仓库内容复制到项目的 `harness/` 文件夹后，Agent 读此文件完成全部初始化。
 
 ---
 
@@ -24,14 +24,9 @@
 
 ---
 
-## 阶段 2：生成项目指令文件
+## 阶段 2：在项目根目录生成 CLAUDE.md
 
-读取 `agent-instructions.md.template` 作为骨架，根据收集的信息填充内容，**同时生成两个文件**：
-
-- `CLAUDE.md` — Claude Code 读取
-- `AGENTS.md` — OpenAI Codex 读取
-
-两个文件内容完全相同。
+读取 `harness/agent-instructions.md.template` 作为骨架，根据收集的信息填充内容，生成到**项目根目录** `CLAUDE.md`。
 
 ### 2.1 替换项目名
 
@@ -81,15 +76,15 @@ Layer 4: Runtime     <- entry points (src/main.py)
 
 ### 2.3 填入编码约定指针
 
-替换 `<!-- TODO: 指向子目录 CLAUDE.md -->` 部分。子目录指令文件在 Claude 项目中叫 `CLAUDE.md`，在 Codex 项目中叫 `AGENTS.md`，两者都写上：
+替换 `<!-- TODO: 指向子目录 CLAUDE.md -->` 部分：
 
 | 技术栈 | 内容 |
 |--------|------|
-| Rust | `- Backend services -> services/CLAUDE.md (or AGENTS.md)` |
-| Next.js | `- Frontend app -> src/CLAUDE.md (or AGENTS.md)` |
-| Go | `- Go services -> internal/CLAUDE.md (or AGENTS.md)` |
-| Python | `- Python services -> src/CLAUDE.md (or AGENTS.md)` |
-| 其他 | `- Sub-directories -> <dir>/CLAUDE.md (or AGENTS.md)` |
+| Rust | `- Backend services -> services/CLAUDE.md` |
+| Next.js | `- Frontend app -> src/CLAUDE.md` |
+| Go | `- Go services -> internal/CLAUDE.md` |
+| Python | `- Python services -> src/CLAUDE.md` |
+| 其他 | `- Sub-directories -> <dir>/CLAUDE.md` |
 
 ### 2.4 填入核心不变量
 
@@ -101,101 +96,107 @@ Layer 4: Runtime     <- entry points (src/main.py)
 
 ---
 
-## 阶段 3：生成 CI 配置
+## 阶段 3：复制技能到项目根目录
 
-将 `.github/workflows/ci.yml.template` 复制为 `.github/workflows/ci.yml`，然后：
+将 `harness/commands/` 下的所有 `.md` 文件复制到**项目根目录** `.claude/commands/`：
 
-- 保留 `harness-checks` job（所有技术栈通用）
-- 根据技术栈，**取消注释**对应的 build job 段落：
-  - Rust -> 取消 `# === Rust Checks ===` 段的注释
-  - Next.js -> 取消 `# === Node.js / Next.js Checks ===` 段的注释
-  - Go -> 取消 `# === Go Checks ===` 段的注释
-  - Python -> 取消 `# === Python Checks ===` 段的注释
-  - 其他 -> 只保留 harness-checks
-- 删除其余被注释的技术栈段落（保持文件干净）
+```
+harness/commands/implement.md  →  .claude/commands/implement.md
+harness/commands/sweep.md      →  .claude/commands/sweep.md
+```
+
+创建 `.claude/commands/` 目录（如不存在）。
 
 ---
 
-## 阶段 4：复制技术栈专用文件
+## 阶段 4：创建技术架构文档骨架
 
-根据技术栈，从 `stacks/` 目录复制文件：
+从 `harness/architecture.md.template` 生成 `harness/architecture.md`：
+
+1. 将 `<项目名>` 替换为实际项目名
+2. 将 `<date>` 替换为今天日期
+3. 根据技术栈预填系统概览和基础设施段落
+4. 移除所有 `<!-- TODO: ... -->` 注释
+
+---
+
+## 阶段 5：配置可观测栈
+
+1. 检查 Docker 是否可用（`docker info`）
+   - 可用 → 告知用户可观测栈已就绪，可通过 `bash harness/scripts/observability.sh up` 启动
+   - 不可用 → 告知用户需安装 Docker 后才能使用可观测栈，不阻塞初始化
+2. 根据技术栈定制 `harness/observability/vector/vector.toml` 的 sources：
+   - Rust → 添加 Prometheus metrics source 指向默认端口
+   - Next.js → 添加 Node.js 日志路径
+   - 其他 → 保留默认配置
+
+---
+
+## 阶段 6：复制技术栈专用文件
+
+根据技术栈，从 `harness/stacks/` 目录复制文件：
 
 **Rust：**
-- `stacks/rust/linters/*` -> `scripts/linters/`
-- `stacks/rust/clippy.toml` -> 项目根目录
+- `harness/stacks/rust/linters/*` → `harness/scripts/linters/`
+- `harness/stacks/rust/clippy.toml` → 项目根目录
 
 **Next.js：**
-- `stacks/nextjs/linters/*` -> `scripts/linters/`
+- `harness/stacks/nextjs/linters/*` → `harness/scripts/linters/`
 
 **Go / Python / 其他：** 无专用文件需要复制，跳过。
 
-`stacks/` 下的 `CLAUDE.md.example` 文件是子目录项目指令文件的参考模板，不复制——后续创建子目录指令文件时参考即可。
+`stacks/` 下的 `CLAUDE.md.example` 文件是参考模板，不复制。
 
 ---
 
-## 阶段 5：处理模板文件
+## 阶段 7：处理模板文件
 
 | 模板文件 | 操作 |
 |---------|------|
-| `docs/how-to-develop.md.template` | 重命名为 `docs/how-to-develop.md`，将 `<date>` 替换为今天日期 |
-| `docs/quality-grades.md.template` | 重命名为 `docs/quality-grades.md`，将 `<date>` 替换为今天日期 |
-| `docs/harness-log.md` | 将 `<date>` 替换为今天日期 |
-| `docs/plans/TEMPLATE.md` | 保留不动（它是 ExecPlan 模板，持续使用） |
+| `harness/how-to-develop.md.template` | 重命名为 `harness/how-to-develop.md`，将 `<date>` 替换为今天日期 |
+| `harness/quality-grades.md.template` | 重命名为 `harness/quality-grades.md`，将 `<date>` 替换为今天日期 |
+| `harness/harness-log.md` | 将 `<date>` 替换为今天日期 |
+| `harness/contracts/TEMPLATE.md` | 保留不动（持续使用） |
+| `harness/modules/TEMPLATE.md` | 保留不动（持续使用） |
 
 ---
 
-## 阶段 6：创建脚手架目录和文件
+## 阶段 8：确保脚手架目录存在
 
 创建以下空目录（如不存在）：
 
 ```
-docs/feature-contract/
-docs/reviews/
-schemas/api/
-schemas/db/
-ssot/
-```
-
-创建以下脚手架文件（如不存在）：
-
-**`docs/feature-index.yaml`：**
-```yaml
-# Feature Index — tracks all feature contracts and their status.
-# Updated: <今天日期>
-
-features: []
-```
-
-**`ssot/registry-ref.yaml`：**
-```yaml
-# SSOT Registry Reference — maps external data sources to local schema files.
-# Updated: <今天日期>
-
-references: []
+harness/contracts/
+harness/modules/
+harness/schemas/api/
+harness/schemas/db/
 ```
 
 ---
 
-## 阶段 7：清理引导文件
+## 阶段 9：清理引导文件
 
 删除以下文件和目录（初始化完成后不再需要）：
 
-- `INIT.md`（本文件）
-- `agent-instructions.md.template`（已生成 CLAUDE.md 和 AGENTS.md）
-- `.github/workflows/ci.yml.template`（已生成 ci.yml）
-- `stacks/` 目录（专用文件已复制到位）
+- `harness/agent-instructions.md.template`（已生成 CLAUDE.md）
+- `harness/architecture.md.template`（已生成 architecture.md）
+- `harness/how-to-develop.md.template`（已重命名）
+- `harness/quality-grades.md.template`（已重命名）
+- `harness/stacks/` 目录（专用文件已复制到位）
+
+注意：**不要删除** `harness/INIT.md`——保留供参考。
 
 ---
 
-## 阶段 8：验证
+## 阶段 10：验证
 
-运行 `bash scripts/lint-all.sh`，确认全部通过。
+运行 `bash harness/scripts/lint-all.sh`，确认全部通过。
 
 如有失败，根据错误信息修复后重新运行，直到全部通过。
 
 ---
 
-## 阶段 9：向用户报告
+## 阶段 11：向用户报告
 
 输出初始化摘要：
 
@@ -204,12 +205,17 @@ references: []
 
 - 项目：<项目名>
 - 技术栈：<技术栈>
-- 生成的文件：CLAUDE.md, AGENTS.md, ci.yml, how-to-develop.md, quality-grades.md, feature-index.yaml, registry-ref.yaml
+- 生成的文件：
+  - CLAUDE.md（项目根目录）
+  - .claude/commands/implement.md, sweep.md
+  - harness/architecture.md
+  - harness/how-to-develop.md
+  - harness/quality-grades.md
+- 可观测栈：已就绪 / 需安装 Docker
 - 护栏检查：全部通过
 
 ## 下一步
 
-1. 审阅并微调 CLAUDE.md / AGENTS.md（如需补充项目特有规则）
-2. 描述产品需求，我来生成产品蓝图（参考 docs/skills/blueprint.md）
-3. 描述第一个功能，我来设计 ExecPlan（参考 docs/skills/design.md）
+1. 审阅并微调 CLAUDE.md（如需补充项目特有规则）
+2. 描述第一个功能需求，运行 /implement 开始开发
 ```
